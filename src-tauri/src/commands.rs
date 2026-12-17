@@ -57,7 +57,7 @@ pub async fn fetch_models(state: State<'_, AppState>) -> Result<CatalogResult, S
     let models = gw.fetch_models().await.map_err(|e| e.to_string())?;
     drop(gw);
     state.router.lock().unwrap().catalog = models.clone();
-    state.db.log_history("catalog", format!("Fetched {} models", models.len()), &now())?;
+    state.db.log_history("catalog", &format!("Fetched {} models", models.len()), &now())?;
     Ok(CatalogResult { models, fetched_at: now(), source: BASE_URL.to_string() })
 }
 
@@ -110,7 +110,7 @@ pub async fn start_bridge(state: State<'_, AppState>) -> Result<crate::bridge::B
     let token = uuid::Uuid::new_v4().to_string();
     let (info, server_state) = crate::bridge::start_bridge(token).await?;
     *state.bridge.lock().unwrap() = Some(BridgeSession { info: info.clone(), queue: server_state.queue.clone() });
-    state.db.log_history("bridge", format!("Bridge started on port {}", info.port), "127.0.0.1 only")?;
+    state.db.log_history("bridge", &format!("Bridge started on port {}", info.port), "127.0.0.1 only")?;
     Ok(info)
 }
 
@@ -172,7 +172,7 @@ pub async fn run_agent_task(agent_id: String, task: String, context: String, sta
     state.db.record_usage(&usage)?;
     let route = RouteRecord { id: uuid::Uuid::new_v4().to_string(), ts: now(), task_kind: agent.task_kind.clone(), requested_model: resp.model.clone(), actual_model: resp.model.clone(), fallback: resp.fallback, reason: out.summary.clone() };
     state.db.record_route(&route)?;
-    state.db.log_history("agent", format!("{} ran", agent.name), &out.summary)?;
+    state.db.log_history("agent", &format!("{} ran", agent.name), &out.summary)?;
     Ok(out)
 }
 
