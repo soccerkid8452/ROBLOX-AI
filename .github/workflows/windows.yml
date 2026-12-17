@@ -19,8 +19,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --run
       - run: cargo test --manifest-path src-tauri/Cargo.toml
-      - uses: ok-nick/rojo-setup@v2
-        with: { version: 7.4.1 }
+      - name: Install Rojo
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/rojo-rbx/rojo/releases/download/v7.4.1/rojo-7.4.1-windows-x86_64.zip -OutFile rojo.zip
+          Expand-Archive rojo.zip -DestinationPath rojo-bin
+          echo "$PWD\rojo-bin" >> $env:GITHUB_PATH
       - run: rojo build default.project.json -o TITANStudioBridge.rbxm
       - run: npm run tauri build
       - uses: actions/upload-artifact@v4
