@@ -58,6 +58,7 @@ jobs:
       - name: Rust tests (Linux diagnostics)
         shell: bash
         run: |
+          set +e
           set -o pipefail
           cargo test --message-format short --manifest-path src-tauri/Cargo.toml 2>&1 | tee cargo-test-linux.log
           rc=${PIPESTATUS[0]}
