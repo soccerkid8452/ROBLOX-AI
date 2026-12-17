@@ -33,7 +33,7 @@ jobs:
           Expand-Archive rojo.zip -DestinationPath rojo-bin
           echo "$PWD\rojo-bin" >> $env:GITHUB_PATH
       - run: rojo build default.project.json -o TITANStudioBridge.rbxm
-      - run: npm run tauri build
+      - run: npx tauri build --config src-tauri/tauri.windows.conf.json
       - uses: actions/upload-artifact@v4
         with: { name: installer, path: src-tauri/target/release/bundle/nsis/* }
       - uses: actions/upload-artifact@v4

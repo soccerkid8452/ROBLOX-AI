@@ -33,12 +33,6 @@
     ],
     "category": "DeveloperTool",
     "shortDescription": "Roblox game development studio with AI agents",
-    "longDescription": "TITAN AI STUDIO plans and builds Roblox games through 15 specialized AI agents connected to Roblox Studio via TITAN Studio Bridge.",
-    "windows": {
-      "nsis": {
-        "installMode": "currentUser",
-        "template": "windows/installer.nsi"
-      }
-    }
+    "longDescription": "TITAN AI STUDIO plans and builds Roblox games through 15 specialized AI agents connected to Roblox Studio via TITAN Studio Bridge."
   }
 }
