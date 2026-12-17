@@ -59,6 +59,7 @@ jobs:
         shell: bash
         run: |
           set +e
+          export CARGO_TERM_COLOR=never
           npx tauri build --bundles appimage 2>&1 | tee tauri-build-linux.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
