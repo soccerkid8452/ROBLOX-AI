@@ -47,13 +47,13 @@ async fn handle(State(s): State<Arc<BridgeState>>, Json(m): Json<BridgeMsg>) -> 
     }
 }
 
-pub async fn start_bridge(token: String) -> Result<BridgeInfo, String> {
+pub async fn start_bridge(token: String) -> Result<(BridgeInfo, Arc<BridgeState>), String> {
     let state = Arc::new(BridgeState { token: token.clone(), queue: Arc::new(Mutex::new(vec![])), inspection: Arc::new(Mutex::new(None)) });
-    let app = Router::new().route("/bridge", post(handle)).with_state(state);
+    let app = Router::new().route("/bridge", post(handle)).with_state(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
-    Ok(BridgeInfo { port, token })
+    Ok((BridgeInfo { port, token }, state))
 }
 
 #[cfg(test)]

@@ -7,11 +7,17 @@ use crate::router::*;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
+#[derive(Clone)]
+pub struct BridgeSession {
+    pub info: crate::bridge::BridgeInfo,
+    pub queue: Arc<Mutex<Vec<serde_json::Value>>>,
+}
+
 pub struct AppState {
     pub gateway: Arc<tokio::sync::Mutex<GonkaGateway>>,
     pub router: Arc<Mutex<AutoModelRouter>>,
     pub db: Arc<Db>,
-    pub bridge: Arc<Mutex<Option<crate::bridge::BridgeInfo>>>,
+    pub bridge: Arc<Mutex<Option<BridgeSession>>>,
     pub pending_ops: Arc<Mutex<Vec<crate::ops::Operation>>>,
 }
 
@@ -102,15 +108,15 @@ pub async fn save_system_map(project_name: String, nodes_json: String, edges_jso
 #[tauri::command]
 pub async fn start_bridge(state: State<'_, AppState>) -> Result<crate::bridge::BridgeInfo, String> {
     let token = uuid::Uuid::new_v4().to_string();
-    let info = crate::bridge::start_bridge(token).await?;
-    *state.bridge.lock().unwrap() = Some(info.clone());
+    let (info, server_state) = crate::bridge::start_bridge(token).await?;
+    *state.bridge.lock().unwrap() = Some(BridgeSession { info: info.clone(), queue: server_state.queue.clone() });
     state.db.log_history("bridge", format!("Bridge started on port {}", info.port), "127.0.0.1 only")?;
     Ok(info)
 }
 
 #[tauri::command]
 pub async fn get_bridge_info(state: State<'_, AppState>) -> Result<Option<crate::bridge::BridgeInfo>, String> {
-    Ok(state.bridge.lock().unwrap().clone())
+    Ok(state.bridge.lock().unwrap().as_ref().map(|s| s.info.clone()))
 }
 
 #[tauri::command]
@@ -143,6 +149,11 @@ pub async fn approve_and_queue_ops(state: State<'_, AppState>) -> Result<String,
     if ops.is_empty() { return Err("No pending operations. Generate first.".into()); }
     let ordered = crate::ops::topo_sort(&ops).map_err(|e| e.to_string())?;
     let batch = uuid::Uuid::new_v4().to_string();
+    let bridge = state.bridge.lock().unwrap().clone().ok_or("Start the local bridge before approving operations")?;
+    {
+        let mut queue = bridge.queue.lock().map_err(|e| e.to_string())?;
+        queue.extend(ordered.iter().map(|op| serde_json::to_value(op).unwrap_or(serde_json::Value::Null)));
+    }
     for op in &ordered {
         state.db.log_op(&batch, &serde_json::to_string(op).unwrap_or_default(), "queued")?;
     }
