@@ -70,3 +70,49 @@ jobs:
         with:
           name: linux-appimage-x86_64
           path: src-tauri/target/release/bundle/appimage/*.AppImage
+
+  publish-release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, linux]
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: release-assets/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: bridge
+          path: release-assets/bridge
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage-x86_64
+          path: release-assets/linux
+      - name: Prepare release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          installer=$(find release-assets/windows -type f -iname '*.exe' -print -quit)
+          appimage=$(find release-assets/linux -type f -iname '*.appimage' -print -quit)
+          bridge=$(find release-assets/bridge -type f -iname '*.rbxm' -print -quit)
+          test -n "$installer" && test -n "$appimage" && test -n "$bridge"
+          cp "$installer" release/TITAN-AI-STUDIO-Setup.exe
+          cp "$appimage" release/TITAN-AI-STUDIO-linux-x86_64.AppImage
+          cp "$bridge" release/TITANStudioBridge.rbxm
+          chmod +x release/TITAN-AI-STUDIO-linux-x86_64.AppImage
+          ls -lh release
+      - name: Publish v0.1.0 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "TITAN AI STUDIO v0.1.0" \
+            --notes "Windows per-user installer, Linux x86_64 AppImage, and Roblox Studio Bridge plugin. The Linux AppImage is built on Ubuntu 22.04 and requires compatible glibc and WebKitGTK 4.1; it is not verified on all distributions. Windows installs per-user under %USERPROFILE%\\TITAN AI STUDIO." \
+            release/TITAN-AI-STUDIO-Setup.exe \
+            release/TITAN-AI-STUDIO-linux-x86_64.AppImage \
+            release/TITANStudioBridge.rbxm
