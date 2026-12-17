@@ -18,7 +18,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test -- --run
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Rust tests
+        shell: pwsh
+        run: |
+          cargo test --message-format short --manifest-path src-tauri/Cargo.toml 2>&1 | Tee-Object cargo-test.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content cargo-test.log | Where-Object { $_ -match 'error|failed|could not compile' } | ForEach-Object { Write-Host "::error::$($_)" }
+            exit $LASTEXITCODE
+          }
       - name: Install Rojo
         shell: pwsh
         run: |
