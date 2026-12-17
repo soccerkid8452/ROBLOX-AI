@@ -10,15 +10,35 @@
     "beforeBuildCommand": "npm run build"
   },
   "app": {
-    "windows": [{ "title": "TITAN AI STUDIO", "width": 1400, "height": 900, "minWidth": 1100, "minHeight": 700 }],
-    "security": { "csp": null }
+    "windows": [
+      {
+        "title": "TITAN AI STUDIO",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700
+      }
+    ],
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
     "targets": "nsis",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ],
     "category": "DeveloperTool",
     "shortDescription": "Roblox game development studio with AI agents",
-    "longDescription": "TITAN AI STUDIO plans and builds Roblox games through 15 specialized AI agents connected to Roblox Studio via TITAN Studio Bridge."
+    "longDescription": "TITAN AI STUDIO plans and builds Roblox games through 15 specialized AI agents connected to Roblox Studio via TITAN Studio Bridge.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "template": "windows/installer.nsi"
+      }
+    }
   }
 }

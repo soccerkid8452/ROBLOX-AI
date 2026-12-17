@@ -23,3 +23,6 @@ npm run tauri build
 CI: `.github/workflows/windows.yml` (Windows, Node 24, Rust stable, cargo test, typecheck, rojo build, tauri build).
 
 See MANUAL_TEST_CHECKLIST.md for Studio + real-key tests CI cannot run.
+
+## Windows install location
+The NSIS installer is configured for current-user only (no admin) and defaults to `%USERPROFILE%\\TITAN AI STUDIO` (for example `C:\\Users\\Alice\\TITAN AI STUDIO`). The application data/database stays in Tauri's app-data directory, separate from the install folder. The Studio Bridge `.rbxm` remains a separate artifact.
