@@ -1,4 +1,4 @@
-name: windows
+name: TITAN AI STUDIO builds
 on:
   push:
   pull_request:
@@ -38,3 +38,26 @@ jobs:
         with: { name: installer, path: src-tauri/target/release/bundle/nsis/* }
       - uses: actions/upload-artifact@v4
         with: { name: bridge, path: TITANStudioBridge.rbxm }
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Install Tauri and keyring system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf libwebkit2gtk-4.1-dev libsecret-1-dev libfuse2
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --run
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build --bundles appimage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage-x86_64
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
