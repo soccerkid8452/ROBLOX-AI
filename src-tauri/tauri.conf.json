@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TITAN AI STUDIO",
+  "version": "0.1.0",
+  "identifier": "com.titan.aistudio",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [{ "title": "TITAN AI STUDIO", "width": 1400, "height": 900, "minWidth": 1100, "minHeight": 700 }],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "nsis",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "category": "DeveloperTool",
+    "shortDescription": "Roblox game development studio with AI agents",
+    "longDescription": "TITAN AI STUDIO plans and builds Roblox games through 15 specialized AI agents connected to Roblox Studio via TITAN Studio Bridge."
+  }
+}
