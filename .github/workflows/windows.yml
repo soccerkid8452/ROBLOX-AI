@@ -1,0 +1,118 @@
+name: TITAN AI STUDIO builds
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --run
+      - name: Rust tests
+        shell: pwsh
+        run: |
+          cargo test --message-format short --manifest-path src-tauri/Cargo.toml 2>&1 | Tee-Object cargo-test.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content cargo-test.log | Where-Object { $_ -match 'error(?:\[[^]]+\])?:|failed to compile|could not compile' } | ForEach-Object { Write-Host "::error::$($_)" }
+            exit $LASTEXITCODE
+          }
+      - name: Install Rojo
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/rojo-rbx/rojo/releases/download/v7.4.1/rojo-7.4.1-windows-x86_64.zip -OutFile rojo.zip
+          Expand-Archive rojo.zip -DestinationPath rojo-bin
+          echo "$PWD\rojo-bin" >> $env:GITHUB_PATH
+      - run: rojo build default.project.json -o TITANStudioBridge.rbxm
+      - run: npx tauri build --config src-tauri/tauri.windows.conf.json
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: src-tauri/target/release/bundle/nsis/* }
+      - uses: actions/upload-artifact@v4
+        with: { name: bridge, path: TITANStudioBridge.rbxm }
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Install Tauri and keyring system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf libwebkit2gtk-4.1-dev libsecret-1-dev libfuse2
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --run
+      - name: Build Linux AppImage
+        shell: bash
+        run: |
+          set +e
+          export CARGO_TERM_COLOR=never
+          npx tauri build --bundles appimage 2>&1 | tee tauri-build-linux.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -A12 -B2 'proc macro panicked' tauri-build-linux.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit "$rc"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage-x86_64
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+
+  publish-release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, linux]
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: release-assets/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: bridge
+          path: release-assets/bridge
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage-x86_64
+          path: release-assets/linux
+      - name: Prepare release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          installer=$(find release-assets/windows -type f -iname '*.exe' -print -quit)
+          appimage=$(find release-assets/linux -type f -iname '*.appimage' -print -quit)
+          bridge=$(find release-assets/bridge -type f -iname '*.rbxm' -print -quit)
+          test -n "$installer" && test -n "$appimage" && test -n "$bridge"
+          cp "$installer" release/TITAN-AI-STUDIO-Setup.exe
+          cp "$appimage" release/TITAN-AI-STUDIO-linux-x86_64.AppImage
+          cp "$bridge" release/TITANStudioBridge.rbxm
+          chmod +x release/TITAN-AI-STUDIO-linux-x86_64.AppImage
+          ls -lh release
+      - name: Publish v0.1.0 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "TITAN AI STUDIO v0.1.0" \
+            --notes "Windows per-user installer, Linux x86_64 AppImage, and Roblox Studio Bridge plugin. The Linux AppImage is built on Ubuntu 22.04 and requires compatible glibc and WebKitGTK 4.1; it is not verified on all distributions. Windows installs per-user under %USERPROFILE%\\TITAN AI STUDIO." \
+            release/TITAN-AI-STUDIO-Setup.exe \
+            release/TITAN-AI-STUDIO-linux-x86_64.AppImage \
+            release/TITANStudioBridge.rbxm

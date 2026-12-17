@@ -1,0 +1,14 @@
+{
+  "name": "TITANStudioBridge",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "TITANStudioBridge": { "$path": "plugin/src/client" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "TITANBridgeServer": { "$path": "plugin/src/server" }
+    }
+  }
+}

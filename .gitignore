@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+*.log
+.env
+*.rbxm
+*.rbxl
+*.rbxlx
+src-tauri/target/
+src-tauri/gen/
+tsconfig.tsbuildinfo
