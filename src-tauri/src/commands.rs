@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use tauri::State;
 
 pub struct AppState {
-    pub gateway: Arc<Mutex<GonkaGateway>>,
+    pub gateway: Arc<tokio::sync::Mutex<GonkaGateway>>,
     pub router: Arc<Mutex<AutoModelRouter>>,
     pub db: Arc<Db>,
     pub bridge: Arc<Mutex<Option<crate::bridge::BridgeInfo>>>,
@@ -20,7 +20,7 @@ fn now() -> String { chrono::Utc::now().to_rfc3339() }
 #[tauri::command]
 pub async fn set_api_key(key: String, state: State<'_, AppState>) -> Result<(), String> {
     crate::secrets::save_key(&key)?;
-    state.gateway.lock().unwrap().set_key(Some(key));
+    state.gateway.lock().await.set_key(Some(key));
     state.db.set_setting("has_key", "1")?;
     state.db.log_history("settings", "API key saved", "Key stored in Credential Manager")?;
     Ok(())
@@ -29,7 +29,7 @@ pub async fn set_api_key(key: String, state: State<'_, AppState>) -> Result<(), 
 #[tauri::command]
 pub async fn clear_api_key(state: State<'_, AppState>) -> Result<(), String> {
     crate::secrets::delete_key()?;
-    state.gateway.lock().unwrap().set_key(None);
+    state.gateway.lock().await.set_key(None);
     state.db.set_setting("has_key", "0")?;
     Ok(())
 }
@@ -41,13 +41,13 @@ pub async fn has_api_key(state: State<'_, AppState>) -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn test_connection(state: State<'_, AppState>) -> Result<TestResult, String> {
-    let gw = state.gateway.lock().unwrap();
+    let gw = state.gateway.lock().await;
     Ok(gw.test_connection().await)
 }
 
 #[tauri::command]
 pub async fn fetch_models(state: State<'_, AppState>) -> Result<CatalogResult, String> {
-    let gw = state.gateway.lock().unwrap();
+    let gw = state.gateway.lock().await;
     let models = gw.fetch_models().await.map_err(|e| e.to_string())?;
     drop(gw);
     state.router.lock().unwrap().catalog = models.clone();
@@ -153,10 +153,10 @@ pub async fn approve_and_queue_ops(state: State<'_, AppState>) -> Result<String,
 #[tauri::command]
 pub async fn run_agent_task(agent_id: String, task: String, context: String, state: State<'_, AppState>) -> Result<AgentOutput, String> {
     let agent = get_agent(&agent_id).ok_or(format!("Unknown agent {agent_id}"))?;
-    let gw = state.gateway.lock().unwrap();
-    let router = state.router.lock().unwrap();
+    let gw = state.gateway.lock().await;
+    let router = { state.router.lock().unwrap().clone() };
     let (out, resp) = run_agent(&gw, &router, &agent, &task, &context).await?;
-    drop(router); drop(gw);
+    drop(gw);
     let usage = UsageRecord { id: uuid::Uuid::new_v4().to_string(), ts: now(), model: resp.model.clone(), requested_model: resp.model.clone(), prompt_tokens: resp.prompt_tokens, completion_tokens: resp.completion_tokens, total_tokens: resp.total_tokens, cost_usd: resp.cost_usd, fallback: resp.fallback, task_kind: agent.task_kind.clone() };
     state.db.record_usage(&usage)?;
     let route = RouteRecord { id: uuid::Uuid::new_v4().to_string(), ts: now(), task_kind: agent.task_kind.clone(), requested_model: resp.model.clone(), actual_model: resp.model.clone(), fallback: resp.fallback, reason: out.summary.clone() };
@@ -167,7 +167,7 @@ pub async fn run_agent_task(agent_id: String, task: String, context: String, sta
 
 #[tauri::command]
 pub async fn chat_with_model(model: String, message: String, state: State<'_, AppState>) -> Result<ChatResponse, String> {
-    let gw = state.gateway.lock().unwrap();
+    let gw = state.gateway.lock().await;
     let req = ChatRequest { model: model.clone(), messages: vec![ChatMessage { role: "user".into(), content: message }], temperature: Some(0.3), max_tokens: Some(2048), stream: false, no_fallback: false };
     let resp = gw.chat(&req).await.map_err(|e| e.to_string())?;
     drop(gw);

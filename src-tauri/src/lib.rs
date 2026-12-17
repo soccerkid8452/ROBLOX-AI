@@ -12,7 +12,7 @@ pub fn run() {
             let key = secrets::load_key().ok().flatten();
             let gateway = gonka::GonkaGateway::new(key);
             let state = commands::AppState {
-                gateway: Arc::new(Mutex::new(gateway)),
+                gateway: Arc::new(tokio::sync::Mutex::new(gateway)),
                 router: Arc::new(Mutex::new(router::AutoModelRouter::new(vec![]))),
                 db: Arc::new(db),
                 bridge: Arc::new(Mutex::new(None)),

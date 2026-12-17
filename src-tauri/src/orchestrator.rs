@@ -31,7 +31,6 @@ pub struct Orchestrator {
 
 impl Orchestrator {
     pub fn new() -> Self { Self { tasks: HashMap::new(), cancelled: HashSet::new() } }
-    fn cancel_set() -> HashSet<String> { HashSet::new() }
 
     pub fn add_task(&mut self, t: Task) { self.tasks.insert(t.id.clone(), t); }
     pub fn cancel(&mut self, id: &str) { self.cancelled.insert(id.to_string()); if let Some(t) = self.tasks.get_mut(id) { t.state = TaskState::Cancelled; } }

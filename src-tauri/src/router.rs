@@ -14,6 +14,7 @@ impl TaskKind {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct AutoModelRouter {
     pub catalog: Vec<ModelInfo>,
     pub preferred: HashMap<String, String>, // task_kind -> model id
