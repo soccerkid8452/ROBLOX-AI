@@ -62,7 +62,7 @@ jobs:
           cargo test --message-format short --manifest-path src-tauri/Cargo.toml 2>&1 | tee cargo-test-linux.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            grep -Ei 'error(\[E[0-9]+\])?:|failed to compile|could not compile|not found|pkg-config' cargo-test-linux.log | while IFS= read -r line; do echo "::error::$line"; done
+            tail -n 25 cargo-test-linux.log | while IFS= read -r line; do echo "::error::$line"; done
             exit "$rc"
           fi
       - run: npx tauri build --bundles appimage
